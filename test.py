@@ -44,11 +44,11 @@
 #    date - Показать дату
 
 import requests  # Для запросов и ответов на сервер
-from config import TOKEN  # Для идентификации конкретного БОТА с программой ниже
+from my_token import token  # Для идентификации конкретного БОТА с программой ниже
 from time import sleep  # Для паузы
 
 # Адрес по которому идет ВСЕ взаимодействие с нашим ботом на программном уровне
-URL = "https://api.telegram.org/bot" + TOKEN + "/"
+URL = "https://api.telegram.org/bot" + token + "/"
 
 old_update_id = None
 offset = None
@@ -89,7 +89,7 @@ def get_message(request_offset, method="GET"):
             # Получил все обновление
 
     data = get_update_offsets()
-    for update in data["result"]:
+    for update in data:
         message = update.get("message")  # безопасный способ
         if not message: continue
 
@@ -98,7 +98,9 @@ def get_message(request_offset, method="GET"):
 
         chat_id = message["chat"]["id"]
         user_text = message.get("text", "")
-    return chat_id, user_text, request_offset
+        print(user_text)
+        return {"text": user_text, "chat_id": chat_id, "offset": request_offset}
+    return None
 
     # data = get_update_offsets()
     #
@@ -128,12 +130,14 @@ while True:
         message = get_message(offset, method="GET")  # Получаем последнее сообщение (Обновление из бота)
         if message is not None:  # Если СООБЩЕНИЕ ЕСТЬ (и нам нужно на него ответить)
             # ЛОГИКА РАБОТЫ БОТА
-            if message.get("") == "привет":
+            if message["text"] == "привет":
                 send_message(chat_id=message["chat_id"], text="И тебе привет!")
             if message["text"] == "пока":
                 send_message(chat_id=message["chat_id"], text="И тебе пока!")
         else:  # Если СООБЩЕНИЯ НЕТ (или мы уже дали на него ответ)
             pass
+        if offset:
+            offset = message["offset"]
     except IndexError:
         print("Сообщений нет! (Отправьте что-то новое в бот)")
     sleep(1)

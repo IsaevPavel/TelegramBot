@@ -56,12 +56,12 @@ class MySelenium:
         while True:
             msgs = self.browser.find_elements(By.XPATH, "//div[@data-message-id]")
 
-            if len(msgs) <= bot_index:
+            if len(msgs) <= old_count:
                 sleep(0.05)
                 continue
 
             try:
-                markdown = msgs[bot_index].find_element(By.XPATH, ".//div[contains(@class,'markdown')]")
+                markdown = msgs[-1].find_element(By.XPATH, ".//div[contains(@class,'markdown')]")
                 cur = markdown.text.strip()
             except (StaleElementReferenceException, NoSuchElementException):
                 sleep(0.05)

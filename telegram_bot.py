@@ -1,14 +1,19 @@
 import requests
-from my_token import token, new_token
+from my_token import new_token
 from selenium_for_chatgpt import MySelenium
-import emoji
+import emoji, json
 
 bot = MySelenium()
 bot.create_browser()
 bot_url = f"https://api.telegram.org/bot{new_token}/"
 offset = None
 
-new_users = set()
+# загрузка при старте
+try:
+    with open("users.json", "r") as read_file:
+        new_users = set(json.load(read_file))
+except FileNotFoundError:
+    new_users = set()
 
 
 def get_updates(request_offset):
@@ -37,8 +42,11 @@ def process_updates(updates, current_offset):
         user_text = message.get("text", "")
 
         if is_new_user(chat_id):
-            print("ok")
-            send_message(chat_id, "Привет! Добро пожаловать в чат с ии на базе ChatGPT4, задай мне вопрос?")
+            answer = "Привет! Добро пожаловать в чат с ии на базе ChatGPT4, задай мне вопрос😎"
+            requests.post(bot_url + "sendMessage", data={
+                "chat_id": chat_id,
+                "text": answer
+            })
 
         if user_text != "/start":
             bot_username = "my_test_isaev_pavelalex_bot"
@@ -62,11 +70,12 @@ def process_updates(updates, current_offset):
                                 break
                     send_message(chat_id, user_text_clean, should_reply)
         else:
-            answer = "Привет! Добро пожаловать в чат с ии на базе ChatGPT4, задай мне вопрос?"
-            requests.post(bot_url + "sendMessage", data={
-                "chat_id": chat_id,
-                "text": answer
-            })
+            pass
+            # answer = "Привет! Добро пожаловать в чат с ии на базе ChatGPT4, задай мне вопрос?"
+            # requests.post(bot_url + "sendMessage", data={
+            #     "chat_id": chat_id,
+            #     "text": answer
+            # })
     return current_offset
 
 
@@ -84,8 +93,10 @@ def send_message(chat_id, user_text_clean, should_reply=False):
 
 def is_new_user(chat_id):
     if chat_id not in new_users:
-        new_users.add(chat_id)  # запоминаем пользователя
-        return True  # он новый
+        new_users.add(chat_id)
+        with open("users.json", "w") as save_file:
+            json.dump(list(new_users), save_file)  # сохраняем в JSON
+        return True
     return False
 
 
